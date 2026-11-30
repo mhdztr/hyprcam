@@ -1,22 +1,22 @@
 # Maintainer: mhdztr <zakkithoriq@gmail.com>
 pkgname=hyprcam
-pkgver=0.2.1
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Frameless, tiled webcam window for Hyprland with live settings and OBS-friendly screen capture"
 arch=('any')
 url="https://github.com/mhdztr/hyprcam"
 license=('MIT')
-depends=('python' 'pyside6' 'python-opencv')
+depends=('python' 'pyside6' 'python-opencv' 'python-numpy')
 makedepends=('python-build' 'python-installer' 'python-setuptools')
 optdepends=(
   'v4l-utils: detailed camera and FOURCC format discovery'
   'hyprland: keybinding and window-rule integration'
 )
 source=("https://github.com/mhdztr/hyprcam/archive/refs/tags/v${pkgver}.tar.gz")
-# sha256 of the v0.2.1 GitHub source tarball (verified 2026-11-23):
-#   curl -fsSL -o hyprcam-v0.2.1.tar.gz https://github.com/mhdztr/hyprcam/archive/refs/tags/v0.2.1.tar.gz
-#   sha256sum hyprcam-v0.2.1.tar.gz
-sha256sums=('4ad4781171af026a3f012588fa277b5899f07cba835d94d79131747887fafe29')
+# sha256 of the v0.3.0 GitHub source tarball (verified 2026-11-30):
+#   curl -fsSL -o hyprcam-v0.3.0.tar.gz https://github.com/mhdztr/hyprcam/archive/refs/tags/v0.3.0.tar.gz
+#   sha256sum hyprcam-v0.3.0.tar.gz
+sha256sums=('bf7e426ac061b161d4f13bc542f94f282b925520f44b7364bb578b6d184260d9')
 
 build() {
   cd "${srcdir}/hyprcam-${pkgver}"

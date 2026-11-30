@@ -7,7 +7,7 @@
 [![PyPI](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpypi.org%2Fpypi%2Fhyprcam%2Fjson&query=%24.info.version&label=PyPI)](https://pypi.org/project/hyprcam/)
 [![AUR](https://img.shields.io/aur/version/hyprcam)](https://aur.archlinux.org/packages/hyprcam)
 
-> The PyPI badge reads live PyPI metadata and shows 0.2.1; the AUR badge shows
+> The PyPI badge reads live PyPI metadata and shows 0.3.0; the AUR badge shows
 > "not found" until the AUR package is submitted. Badge providers may cache
 > briefly.
 
@@ -19,10 +19,9 @@ mixer configuration.
 The video window has no chrome or controls. Right-click it (or use
 `hyprcam --settings`) to open the settings dialog.
 
-> **Status:** early-stage; this checkout is development code targeting v0.3.0,
-> while PyPI still serves v0.2.1. Linux/V4L2 only. AUR packaging is prepared but
-> not submitted yet. See [Installation](#installation) and
-> [Publishing](#publishing-maintainers).
+> **Status:** early-stage; the current release is v0.3.0 on GitHub and PyPI.
+> Linux/V4L2 only. AUR packaging is prepared but not submitted yet. See
+> [Installation](#installation) and [Publishing](#publishing-maintainers).
 
 ## Contents
 
@@ -99,10 +98,10 @@ cd hyprcam/packaging/aur
 makepkg -si
 ```
 
-The package builds from the `v0.2.1` source tarball with
+The package builds from the `v0.3.0` source tarball with
 `python -m build --wheel --no-isolation` and installs the wheel with
-`python -m installer`, using Arch's system `pyside6`, `python-opencv` and
-`python` packages. Once a package is listed on AUR, the usual
+`python -m installer`, using Arch's system `pyside6`, `python-opencv`,
+`python-numpy` and `python` packages. Once a package is listed on AUR, the usual
 `yay -S hyprcam` (or another AUR helper) will work instead. See
 [`packaging/aur/AUR-README.md`](packaging/aur/AUR-README.md) for the exact
 submission commands.
@@ -116,12 +115,12 @@ python3 -m pip install hyprcam
 hyprcam --list-devices
 ```
 
-PyPI serves the current `0.2.1` release.
+PyPI serves the current `0.3.0` release.
 
 The tagged Git source can also be installed directly:
 
 ```sh
-python3 -m pip install 'git+https://github.com/mhdztr/hyprcam.git@v0.2.1'
+python3 -m pip install 'git+https://github.com/mhdztr/hyprcam.git@v0.3.0'
 ```
 
 A virtual environment is recommended (`python3 -m venv .venv && . .venv/bin/activate`).
@@ -379,7 +378,7 @@ centered subject using OpenCV grabCut. Both apply live.
 **Can I open two cameras at once?** Not yet. One device per process; per-device
 profiles are on the feature ideas list.
 
-**Is it on AUR or PyPI?** PyPI serves version 0.2.1; use
+**Is it on AUR or PyPI?** PyPI serves version 0.3.0; use
 `python3 -m pip install hyprcam`. AUR packaging is included but has not been
 submitted yet. See below.
 
@@ -404,12 +403,12 @@ PyPI publishing is opt-in so the workflow never fails before it is configured:
    **trusted publisher** with: PyPI Project Name `hyprcam`, Owner `mhdztr`,
    Repository `hyprcam`, Workflow `Publish to PyPI`, Environment `pypi`.
 4. Push a new tag, for example
-   `git tag -a v0.3.0 -m "hyprcam v0.3.0" && git push origin v0.3.0`. The
+   `git tag -a v0.4.0 -m "hyprcam v0.4.0" && git push origin v0.4.0`. The
    `pypi` environment is created on first use. PyPI filenames are immutable;
    bump the version for each new release.
 
-The current published release is v0.2.1. This checkout bumps the source version
-to 0.3.0 but has not been tagged or published yet.
+The current published release is v0.3.0. This checkout matches the published
+version; any new features require a version bump before tagging.
 
 The workflow uses `pypa/gh-action-pypi-publish@release/v1` with OIDC
 (`id-token: write`); no PyPI token is stored in the repository.

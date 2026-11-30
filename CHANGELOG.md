@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Development toward 0.3.0. Not yet tagged or published.
+No changes yet.
+
+## [0.3.0] - 2026-11-30
+
+Image effects, background modes, and adaptive capture release.
 
 ### Added
 
@@ -25,6 +29,7 @@ Development toward 0.3.0. Not yet tagged or published.
 - Faster frame conversion: Qt-native BGR/BGRA QImage wrapping replaces the
   extra OpenCV color conversion and copy.
 - Explicit NumPy runtime dependency for background mask compositing.
+- AUR recipe targets v0.3.0 with a verified source checksum and matching `.SRCINFO`.
 
 ### Fixed
 
@@ -70,6 +75,7 @@ First tagged release. Entries below are derived from the commits in this release
 
 - Use the valid `border_size` field in the Lua window rules (`ea89f82`).
 
-[Unreleased]: https://github.com/mhdztr/hyprcam/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/mhdztr/hyprcam/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mhdztr/hyprcam/releases/tag/v0.3.0
 [0.2.1]: https://github.com/mhdztr/hyprcam/releases/tag/v0.2.1
 [0.1.0]: https://github.com/mhdztr/hyprcam/releases/tag/v0.1.0

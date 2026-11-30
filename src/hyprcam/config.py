@@ -27,6 +27,13 @@ DEFAULTS: dict[str, Any] = {
     "contrast": 100,
     "saturation": 100,
     "sharpness": 0,
+    "background_mode": "off",
+    "key_color": "#00FF00",
+    "key_tolerance": 40,
+    "background_color": "#000000",
+    "background_image": "",
+    "blur_strength": 12,
+    "edge_softness": 4,
 }
 
 _EFFECT_BOUNDS: dict[str, tuple[int, int]] = {
@@ -34,6 +41,9 @@ _EFFECT_BOUNDS: dict[str, tuple[int, int]] = {
     "contrast": (0, 200),
     "saturation": (0, 200),
     "sharpness": (0, 200),
+    "key_tolerance": (0, 100),
+    "blur_strength": (0, 30),
+    "edge_softness": (0, 20),
 }
 
 
@@ -62,6 +72,29 @@ def _as_bounded_int(value: Any, fallback: int, low: int, high: int) -> int:
     except (TypeError, ValueError):
         return fallback
     return number if low <= number <= high else fallback
+
+
+def _as_choice(value: Any, allowed: tuple[str, ...], fallback: str) -> str:
+    text = value.strip().lower() if isinstance(value, str) else ""
+    return text if text in allowed else fallback
+
+
+def _as_color(value: Any, fallback: str) -> str:
+    if not isinstance(value, str):
+        return fallback
+    text = value.strip().upper()
+    if len(text) not in (4, 7) or not text.startswith("#"):
+        return fallback
+    digits = text[1:]
+    if len(digits) == 3:
+        digits = "".join(character * 2 for character in digits)
+    if all(character in "0123456789ABCDEF" for character in digits):
+        return f"#{digits}"
+    return fallback
+
+
+def _as_text(value: Any, fallback: str) -> str:
+    return value.strip() if isinstance(value, str) else fallback
 
 
 def _as_bool(value: Any, fallback: bool) -> bool:
@@ -108,6 +141,21 @@ def from_dict(values: Mapping[str, Any]) -> Config:
         sharpness=_as_bounded_int(
             merged["sharpness"], DEFAULTS["sharpness"], *_EFFECT_BOUNDS["sharpness"]
         ),
+        background_mode=_as_choice(
+            merged["background_mode"], ("off", "chroma", "blur"), DEFAULTS["background_mode"]
+        ),
+        key_color=_as_color(merged["key_color"], DEFAULTS["key_color"]),
+        key_tolerance=_as_bounded_int(
+            merged["key_tolerance"], DEFAULTS["key_tolerance"], *_EFFECT_BOUNDS["key_tolerance"]
+        ),
+        background_color=_as_color(merged["background_color"], DEFAULTS["background_color"]),
+        background_image=_as_text(merged["background_image"], DEFAULTS["background_image"]),
+        blur_strength=_as_bounded_int(
+            merged["blur_strength"], DEFAULTS["blur_strength"], *_EFFECT_BOUNDS["blur_strength"]
+        ),
+        edge_softness=_as_bounded_int(
+            merged["edge_softness"], DEFAULTS["edge_softness"], *_EFFECT_BOUNDS["edge_softness"]
+        ),
     )
 
 
@@ -130,6 +178,13 @@ class Config:
     contrast: int = DEFAULTS["contrast"]
     saturation: int = DEFAULTS["saturation"]
     sharpness: int = DEFAULTS["sharpness"]
+    background_mode: str = DEFAULTS["background_mode"]
+    key_color: str = DEFAULTS["key_color"]
+    key_tolerance: int = DEFAULTS["key_tolerance"]
+    background_color: str = DEFAULTS["background_color"]
+    background_image: str = DEFAULTS["background_image"]
+    blur_strength: int = DEFAULTS["blur_strength"]
+    edge_softness: int = DEFAULTS["edge_softness"]
 
     @property
     def as_dict(self) -> dict[str, Any]:
@@ -146,6 +201,13 @@ class Config:
             "contrast": self.contrast,
             "saturation": self.saturation,
             "sharpness": self.sharpness,
+            "background_mode": self.background_mode,
+            "key_color": self.key_color,
+            "key_tolerance": self.key_tolerance,
+            "background_color": self.background_color,
+            "background_image": self.background_image,
+            "blur_strength": self.blur_strength,
+            "edge_softness": self.edge_softness,
         }
 
     def with_overrides(self, overrides: Mapping[str, Any]) -> Config:

@@ -15,6 +15,8 @@ Development toward 0.3.0. Not yet tagged or published.
   `config.toml`, `--settings` sliders and CLI flags. Effects default to neutral
   and apply live without restarting capture.
 - Adaptive capture throttling to 5 FPS when the window is hidden or minimized.
+- Background modes: chroma-key replacement with a solid color or image, and
+  grabCut-based background blur behind a centered subject.
 - Automatic camera reconnection with status messages, plus a hover tooltip
   showing FPS, dropped frames and reconnect count.
 
@@ -22,6 +24,7 @@ Development toward 0.3.0. Not yet tagged or published.
 
 - Faster frame conversion: Qt-native BGR/BGRA QImage wrapping replaces the
   extra OpenCV color conversion and copy.
+- Explicit NumPy runtime dependency for background mask compositing.
 
 ### Fixed
 

@@ -64,6 +64,20 @@ def test_effect_flags_reach_config(monkeypatch, tmp_path) -> None:
                 "80",
                 "--sharpness",
                 "60",
+                "--background-mode",
+                "chroma",
+                "--key-color",
+                "#00ff00",
+                "--key-tolerance",
+                "25",
+                "--background-color",
+                "#112233",
+                "--background-image",
+                str(tmp_path / "bg.png"),
+                "--blur-strength",
+                "8",
+                "--edge-softness",
+                "3",
             ]
         )
         == 0
@@ -75,6 +89,12 @@ def test_effect_flags_reach_config(monkeypatch, tmp_path) -> None:
         80,
         60,
     )
+    assert config.background_mode == "chroma"
+    assert config.key_color == "#00FF00"
+    assert config.key_tolerance == 25
+    assert config.background_color == "#112233"
+    assert config.background_image == str(tmp_path / "bg.png")
+    assert (config.blur_strength, config.edge_softness) == (8, 3)
 
 
 def test_bool_flags_default_to_none() -> None:

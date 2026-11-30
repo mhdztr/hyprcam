@@ -55,6 +55,9 @@ The video window has no chrome or controls. Right-click it (or use
   them to TOML.
 - **Image effects.** Brightness, contrast, saturation and sharpness run as
   lightweight CPU filters; all four default to neutral/off.
+- **Background modes.** Chroma key replacement with a solid color or image, or
+  grabCut-based segmentation blur behind a centered subject. No ML model
+  download is required.
 - **Adaptive capture.** Hidden or minimized windows throttle to 5 FPS, camera
   disconnects are retried automatically, and hover stats show FPS, dropped
   frames and reconnects.
@@ -64,9 +67,9 @@ The video window has no chrome or controls. Right-click it (or use
   and works with a `Super+B` binding.
 - **Device discovery.** `hyprcam --list-devices` uses `v4l2-ctl` when available,
   with an OpenCV `/dev/video*` probe fallback.
-- **Small, testable core.** 25 tests cover config, CLI, device discovery and
-  image effects; CI runs lint, format, type checks and tests on Python
-  3.11–3.13.
+- **Small, testable core.** 31 tests cover config, CLI, device discovery,
+  image effects and background modes; CI runs lint, format, type checks and
+  tests on Python 3.11–3.13.
 
 ## Requirements
 
@@ -211,6 +214,8 @@ hyprcam --list-devices                               # list cameras and formats
 hyprcam --device /dev/video1 --width 1280 --height 720 --fps 30
 hyprcam --pixel-format YUYV --no-mirror              # FOURCC and mirroring
 hyprcam --brightness 20 --contrast 120 --sharpness 50 # one-off image effects
+hyprcam --background-mode chroma --key-color '#00FF00' --background-color '#112233'
+hyprcam --background-mode blur --blur-strength 16   # blur behind the subject
 hyprcam --float                                      # floating variant for this launch
 hyprcam --no-float                                   # force tiled variant
 hyprcam --config /path/to/config.toml                # alternative config file
@@ -242,6 +247,13 @@ brightness = 0
 contrast = 100
 saturation = 100
 sharpness = 0
+background_mode = "off"       # off | chroma | blur
+key_color = "#00FF00"
+key_tolerance = 40
+background_color = "#000000"
+background_image = ""
+blur_strength = 12
+edge_softness = 4
 ```
 
 | Key | Default | Meaning |
@@ -257,6 +269,13 @@ sharpness = 0
 | `contrast` | `100` | Contrast percent, 0–200 (100 neutral). |
 | `saturation` | `100` | Saturation percent, 0–200 (100 neutral). |
 | `sharpness` | `0` | Unsharp-mask strength, 0–200 (0 off). |
+| `background_mode` | `off` | `off`, `chroma` (key color replacement), or `blur`. |
+| `key_color` | `#00FF00` | Color removed in `chroma` mode. |
+| `key_tolerance` | `40` | Chroma color distance, 0–100 percent. |
+| `background_color` | `#000000` | Solid replacement when no image is set. |
+| `background_image` | `""` | Optional path to an image used as the replacement. |
+| `blur_strength` | `12` | Gaussian blur strength, 0–30, in `blur` mode. |
+| `edge_softness` | `4` | Feathering of the foreground mask, 0–20. |
 
 Precedence: **built-in defaults → config file → command-line flags**. Invalid or
 missing values fall back to defaults rather than crashing the app.
@@ -269,6 +288,14 @@ Effect values outside their documented ranges fall back to defaults. The
 filters are skipped entirely when all four are neutral, and effect-only changes
 do not restart the capture. When the window is hidden or minimized, capture
 throttles to 5 FPS and frames are discarded instead of rendered.
+
+For `chroma` mode, put a flat-colored wall or green screen behind you, set
+`key_color` to that color, and raise `key_tolerance` until the background is
+removed cleanly. Set `background_image` to use a photo instead of
+`background_color`. For `blur` mode, hyprcam uses OpenCV grabCut on a downscaled
+frame to estimate a centered subject and blurs everything else; it works best
+with a plain backdrop and a subject near the middle of the frame. Both modes
+run live without restarting capture.
 
 When float is toggled in the dialog, hyprcam updates the title and asks Hyprland
 to change the window state via `hyprctl dispatch`. If your Hyprland version
@@ -312,7 +339,11 @@ dialog, run `hyprcam --settings` first and repeat the capture.
   have the camera open. If a camera drops out, hyprcam retries every few seconds
   and reports progress in the window; close other apps to free the device.
 - **Poor frame rate**: switch `pixel_format` to `MJPG`, or lower width, height
-  or FPS.
+  or FPS. Background `blur` also costs CPU; use `chroma` with a plain backdrop
+  or turn the mode off.
+- **Messy background cutout**: use an evenly lit, plain backdrop; tighten
+  `key_color`/`key_tolerance` in `chroma` mode, or keep the subject centered in
+  `blur` mode.
 - **Window not frameless**: make sure the Lua window rules above are loaded and
   `hyprctl reload` succeeded; verify with `hyprctl clients` and
   `hyprctl configerrors`.
@@ -339,6 +370,11 @@ dispatcher are Hyprland-specific. There is no xdg-desktop-portal fallback yet.
 **Does hyprcam record or stream?** No. It only displays live frames for OBS to
 capture. Mirroring plus the brightness, contrast, saturation and sharpness
 filters are applied in memory; nothing is written to disk.
+
+**How do I change my background?** Right-click the window, choose `chroma` or
+`blur` under Background, and adjust the controls. `chroma` replaces a flat-color
+backdrop with a solid color or image; `blur` softens everything behind a
+centered subject using OpenCV grabCut. Both apply live.
 
 **Can I open two cameras at once?** Not yet. One device per process; per-device
 profiles are on the feature ideas list.

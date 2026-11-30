@@ -12,14 +12,18 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
+    QLineEdit,
+    QPushButton,
     QSlider,
     QSpinBox,
     QVBoxLayout,
 )
 
-from .config import Config, save_config
+from .config import Config, from_dict, save_config
 from .devices import list_devices
 
 PIXEL_FORMATS = ("MJPG", "YUYV", "YUY2", "NV12", "H264")
@@ -85,6 +89,35 @@ class SettingsDialog(QDialog):
         self.saturation_slider = self._add_effect_row(form, "Saturation", 0, 200, config.saturation)
         self.sharpness_slider = self._add_effect_row(form, "Sharpness", 0, 200, config.sharpness)
 
+        form.addRow(QLabel("Background", self))
+        self.background_mode = QComboBox(self)
+        self.background_mode.addItems(("off", "chroma", "blur"))
+        self.background_mode.setCurrentText(config.background_mode)
+        form.addRow("Mode", self.background_mode)
+
+        self.key_color = QLineEdit(config.key_color, self)
+        form.addRow("Key color", self.key_color)
+        self.key_tolerance_slider = self._add_effect_row(
+            form, "Key tolerance", 0, 100, config.key_tolerance
+        )
+
+        self.background_color = QLineEdit(config.background_color, self)
+        form.addRow("Replacement color", self.background_color)
+        self.background_image = QLineEdit(config.background_image, self)
+        image_layout = QHBoxLayout()
+        image_layout.addWidget(self.background_image)
+        browse = QPushButton("Browse…", self)
+        browse.clicked.connect(self._browse_background)
+        image_layout.addWidget(browse)
+        form.addRow("Background image", image_layout)
+
+        self.blur_strength_slider = self._add_effect_row(
+            form, "Blur strength", 0, 30, config.blur_strength
+        )
+        self.edge_softness_slider = self._add_effect_row(
+            form, "Edge softness", 0, 20, config.edge_softness
+        )
+
         self.status = QLabel("Changes apply live. Press Apply to save them.", self)
         self.status.setWordWrap(True)
 
@@ -117,6 +150,13 @@ class SettingsDialog(QDialog):
             self.contrast_slider,
             self.saturation_slider,
             self.sharpness_slider,
+            self.background_mode,
+            self.key_color,
+            self.key_tolerance_slider,
+            self.background_color,
+            self.background_image,
+            self.blur_strength_slider,
+            self.edge_softness_slider,
         ):
             self._connect_change_signal(widget)
 
@@ -131,8 +171,24 @@ class SettingsDialog(QDialog):
         form.addRow(label, slider)
         return slider
 
+    def _browse_background(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Choose background image",
+            "",
+            "Images (*.png *.jpg *.jpeg *.webp *.bmp)",
+        )
+        if path:
+            self.background_image.setText(path)
+
     def _connect_change_signal(self, widget: Any) -> None:
-        for signal_name in ("currentTextChanged", "valueChanged", "toggled", "editTextChanged"):
+        for signal_name in (
+            "currentTextChanged",
+            "valueChanged",
+            "toggled",
+            "editTextChanged",
+            "textChanged",
+        ):
             signal = getattr(widget, signal_name, None)
             if signal is not None:
                 signal.connect(self._schedule_preview)
@@ -144,19 +200,28 @@ class SettingsDialog(QDialog):
         self.config_changed.emit(self.current_config())
 
     def current_config(self) -> Config:
-        """Return the configuration currently shown in the dialog."""
-        return Config(
-            device=self.device.currentText().strip(),
-            width=self.width_spin.value(),
-            height=self.height_spin.value(),
-            fps=self.fps_spin.value(),
-            pixel_format=self.pixel_format.currentText().strip().upper(),
-            mirror=self.mirror.isChecked(),
-            floating=self.floating.isChecked(),
-            brightness=self.brightness_slider.value(),
-            contrast=self.contrast_slider.value(),
-            saturation=self.saturation_slider.value(),
-            sharpness=self.sharpness_slider.value(),
+        """Return the validated configuration currently shown in the dialog."""
+        return from_dict(
+            {
+                "device": self.device.currentText().strip(),
+                "width": self.width_spin.value(),
+                "height": self.height_spin.value(),
+                "fps": self.fps_spin.value(),
+                "pixel_format": self.pixel_format.currentText().strip().upper(),
+                "mirror": self.mirror.isChecked(),
+                "float": self.floating.isChecked(),
+                "brightness": self.brightness_slider.value(),
+                "contrast": self.contrast_slider.value(),
+                "saturation": self.saturation_slider.value(),
+                "sharpness": self.sharpness_slider.value(),
+                "background_mode": self.background_mode.currentText(),
+                "key_color": self.key_color.text(),
+                "key_tolerance": self.key_tolerance_slider.value(),
+                "background_color": self.background_color.text(),
+                "background_image": self.background_image.text(),
+                "blur_strength": self.blur_strength_slider.value(),
+                "edge_softness": self.edge_softness_slider.value(),
+            }
         )
 
     def save(self) -> Path:

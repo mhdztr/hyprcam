@@ -14,3 +14,12 @@ brightness = 0                # -100..100
 contrast = 100                # 0..200
 saturation = 100              # 0..200
 sharpness = 0                 # 0..200; 0 disables the filter
+
+# Background effects: off | chroma | blur
+background_mode = "off"
+key_color = "#00FF00"         # color to remove in chroma mode
+key_tolerance = 40            # 0..100 percent
+background_color = "#000000"  # solid replacement when no image is set
+background_image = ""         # optional path to a replacement image
+blur_strength = 12            # 0..30; used in blur mode
+edge_softness = 4             # 0..20; feather the mask edge

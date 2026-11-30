@@ -90,6 +90,27 @@ def test_effect_overrides_are_validated() -> None:
     assert config.sharpness == 0
 
 
+def test_background_settings_are_normalised() -> None:
+    config = from_dict(
+        {
+            "background_mode": "CHROMA",
+            "key_color": "#0f0",
+            "key_tolerance": 500,
+            "background_color": "nope",
+            "background_image": 42,
+            "blur_strength": 99,
+            "edge_softness": -1,
+        }
+    )
+    assert config.background_mode == "chroma"
+    assert config.key_color == "#00FF00"
+    assert config.key_tolerance == 40
+    assert config.background_color == "#000000"
+    assert config.background_image == ""
+    assert config.blur_strength == 12
+    assert config.edge_softness == 4
+
+
 def test_invalid_toml_falls_back_to_defaults(tmp_path, capsys) -> None:
     path = tmp_path / "bad.toml"
     path.write_text("device = [broken", encoding="utf-8")

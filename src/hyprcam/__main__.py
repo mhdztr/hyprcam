@@ -50,6 +50,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--contrast", type=int, help="contrast percent (0 to 200, 100 neutral)")
     parser.add_argument("--saturation", type=int, help="saturation percent (0 to 200, 100 neutral)")
     parser.add_argument("--sharpness", type=int, help="sharpness percent (0 to 200, 0 off)")
+    parser.add_argument(
+        "--background-mode",
+        choices=("off", "chroma", "blur"),
+        help="background effect: chroma key replacement or segmentation blur",
+    )
+    parser.add_argument("--key-color", help="color to remove in chroma mode, e.g. #00FF00")
+    parser.add_argument("--key-tolerance", type=int, help="chroma tolerance percent (0 to 100)")
+    parser.add_argument("--background-color", help="replacement color, e.g. #000000")
+    parser.add_argument("--background-image", help="image file to use as the replacement")
+    parser.add_argument("--blur-strength", type=int, help="background blur strength (0 to 30)")
+    parser.add_argument("--edge-softness", type=int, help="mask edge softness (0 to 20)")
     parser.add_argument("--config", type=Path, help="path to an alternative config.toml")
     return parser
 

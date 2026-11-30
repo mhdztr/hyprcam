@@ -9,6 +9,7 @@ import cv2
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
+from .background import BackgroundProcessor
 from .config import Config
 from .effects import apply_effects
 
@@ -64,11 +65,13 @@ class CameraThread(QThread):
     def __init__(self, config: Config, parent: Any | None = None) -> None:
         super().__init__(parent)
         self.config = config
+        self.background = BackgroundProcessor(config)
         self.active = True
 
     def update_config(self, config: Config) -> None:
         """Swap in live settings without restarting the capture."""
         self.config = config
+        self.background.update_config(config)
 
     def set_active(self, active: bool) -> None:
         """Throttle capture when the window is hidden or minimized."""
@@ -127,7 +130,10 @@ class CameraThread(QThread):
                     dropped += 1
                     continue
                 try:
-                    image = frame_to_qimage(apply_effects(frame, self.config), self.config.mirror)
+                    processed = self.background.apply(frame)
+                    image = frame_to_qimage(
+                        apply_effects(processed, self.config), self.config.mirror
+                    )
                 except Exception as exc:
                     self.error.emit(f"Could not process camera frame: {exc}")
                     break

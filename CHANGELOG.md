@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 No changes yet.
 
+## [0.4.0] - 2026-11-30
+
+Background segmentation fix release.
+
+### Added
+
+- MediaPipe selfie segmentation with a bundled 244 KB model and no runtime
+  download, producing one mask for the face and body.
+- `background_image` in `blur` mode now replaces the segmented background, so a
+  photo works without a green screen.
+- Apache-2.0 license for the bundled MediaPipe model under
+  `src/hyprcam/models/LICENSE`.
+
+### Changed
+
+- Background blur reuses a cached person mask and refreshes it every third
+  frame instead of relying on color guesses in a centered rectangle.
+- MediaPipe is a runtime dependency for pip installs; grabCut remains a
+  fallback when it is unavailable.
+
+### Fixed
+
+- Blur no longer keeps the face sharp while blurring the body, and no longer
+  silently stops after grabCut's mask collapses.
+- grabCut fallback returns an empty mask instead of raising on uniform frames.
+
 ## [0.3.0] - 2026-11-30
 
 Image effects, background modes, and adaptive capture release.
@@ -75,7 +101,8 @@ First tagged release. Entries below are derived from the commits in this release
 
 - Use the valid `border_size` field in the Lua window rules (`ea89f82`).
 
-[Unreleased]: https://github.com/mhdztr/hyprcam/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/mhdztr/hyprcam/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/mhdztr/hyprcam/releases/tag/v0.4.0
 [0.3.0]: https://github.com/mhdztr/hyprcam/releases/tag/v0.3.0
 [0.2.1]: https://github.com/mhdztr/hyprcam/releases/tag/v0.2.1
 [0.1.0]: https://github.com/mhdztr/hyprcam/releases/tag/v0.1.0

@@ -32,10 +32,14 @@ makepkg -si
 hyprcam --list-devices
 ```
 
-`makepkg --verifysource` checks the real sha256 of the `v0.3.0` source tarball.
-The `sha256sums` entry is a real checksum, not `SKIP`. If the `v0.3.0` tag is
+`makepkg --verifysource` checks the real sha256 of the `v0.4.0` source tarball.
+The `sha256sums` entry is a real checksum, not `SKIP`. If the `v0.4.0` tag is
 ever recreated, download the tarball again and update the checksum plus
 `.SRCINFO`.
+
+MediaPipe is listed as an optional dependency because blur falls back to
+grabCut without it. Install `mediapipe` separately for the reliable face-and-body
+mask used by the pip release.
 
 ## Submit
 
@@ -53,7 +57,7 @@ cp /path/to/hyprcam/packaging/aur/LICENSE .
 # Optional but recommended after any PKGBUILD edit:
 makepkg --printsrcinfo > .SRCINFO
 git add PKGBUILD .SRCINFO LICENSE
-git commit -m 'feat: add hyprcam 0.3.0'
+git commit -m 'feat: add hyprcam 0.4.0'
 git push
 ```
 

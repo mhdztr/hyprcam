@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 
 from .config import Config
+from .segmentation import PersonSegmenter
 
 DEFAULT_COLOR = (0, 0, 0)  # BGR
 SEGMENT_EVERY = 3
@@ -38,6 +39,8 @@ class BackgroundProcessor:
 
     def __init__(self, config: Config) -> None:
         self.config = config
+        self._segmenter = PersonSegmenter()
+        self._mask: Any = None
         self._grabcut_mask: Any = None
         self._background_model = np.zeros((1, 65), dtype=np.float64)
         self._foreground_model = np.zeros((1, 65), dtype=np.float64)
@@ -56,6 +59,7 @@ class BackgroundProcessor:
 
     def reset(self) -> None:
         """Drop cached segmentation and image data."""
+        self._mask = None
         self._grabcut_mask = None
         self._image = None
         self._image_key = ""
@@ -116,6 +120,13 @@ class BackgroundProcessor:
         return self._composite(bgr, alpha, self._background_source(bgr.shape))
 
     def _person_mask(self, bgr: Any) -> Any:
+        mask = self._segmenter.mask(bgr)
+        if mask is not None:
+            self._mask = mask
+            return mask
+        return self._grabcut_person_mask(bgr)
+
+    def _grabcut_person_mask(self, bgr: Any) -> Any:
         height, width = bgr.shape[:2]
         small_width = max(80, width // 4)
         small_height = max(60, height // 4)
@@ -135,15 +146,19 @@ class BackgroundProcessor:
             rect = None
             mode = cv2.GC_INIT_WITH_MASK
 
-        cv2.grabCut(
-            small,
-            mask,
-            rect,
-            self._background_model,
-            self._foreground_model,
-            1,
-            mode,
-        )
+        try:
+            cv2.grabCut(
+                small,
+                mask,
+                rect,
+                self._background_model,
+                self._foreground_model,
+                1,
+                mode,
+            )
+        except cv2.error:
+            self._grabcut_mask = None
+            return np.zeros((height, width), dtype=np.float32)
         self._grabcut_mask = mask
         foreground = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 1.0, 0.0).astype(
             np.float32
@@ -151,22 +166,19 @@ class BackgroundProcessor:
         return cv2.resize(foreground, (width, height), interpolation=cv2.INTER_LINEAR)
 
     def _blur(self, bgr: Any) -> Any:
+        use_image = bool(self.config.background_image.strip())
         strength = self.config.blur_strength
-        if not strength:
+        if not use_image and not strength:
             return bgr
+
         self._frame_index += 1
-        try:
-            if self._grabcut_mask is None or self._frame_index % SEGMENT_EVERY == 1:
-                foreground = self._person_mask(bgr)
-            else:
-                mask = self._grabcut_mask
-                selected = np.where(
-                    (mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 1.0, 0.0
-                ).astype(np.float32)
-                target = (bgr.shape[1], bgr.shape[0])
-                foreground = cv2.resize(selected, target, interpolation=cv2.INTER_LINEAR)
-        except cv2.error:
-            return bgr
+        if self._mask is None or self._frame_index % SEGMENT_EVERY == 1:
+            foreground = self._person_mask(bgr)
+        else:
+            foreground = self._mask
         alpha = self._feather(foreground)[:, :, None]
-        blurred = cv2.GaussianBlur(bgr, (0, 0), max(1.0, strength / 2.0))
-        return self._composite(bgr, alpha, blurred)
+        if use_image:
+            background = self._background_source(bgr.shape)
+        else:
+            background = cv2.GaussianBlur(bgr, (0, 0), max(1.0, strength / 2.0))
+        return self._composite(bgr, alpha, background)

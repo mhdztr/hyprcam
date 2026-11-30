@@ -7,7 +7,7 @@
 [![PyPI](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpypi.org%2Fpypi%2Fhyprcam%2Fjson&query=%24.info.version&label=PyPI)](https://pypi.org/project/hyprcam/)
 [![AUR](https://img.shields.io/aur/version/hyprcam)](https://aur.archlinux.org/packages/hyprcam)
 
-> The PyPI badge reads live PyPI metadata and shows 0.3.0; the AUR badge shows
+> The PyPI badge reads live PyPI metadata and shows 0.4.0; the AUR badge shows
 > "not found" until the AUR package is submitted. Badge providers may cache
 > briefly.
 
@@ -19,7 +19,7 @@ mixer configuration.
 The video window has no chrome or controls. Right-click it (or use
 `hyprcam --settings`) to open the settings dialog.
 
-> **Status:** early-stage; the current release is v0.3.0 on GitHub and PyPI.
+> **Status:** early-stage; the current release is v0.4.0 on GitHub and PyPI.
 > Linux/V4L2 only. AUR packaging is prepared but not submitted yet. See
 > [Installation](#installation) and [Publishing](#publishing-maintainers).
 
@@ -55,8 +55,9 @@ The video window has no chrome or controls. Right-click it (or use
 - **Image effects.** Brightness, contrast, saturation and sharpness run as
   lightweight CPU filters; all four default to neutral/off.
 - **Background modes.** Chroma key replacement with a solid color or image, or
-  grabCut-based segmentation blur behind a centered subject. No ML model
-  download is required.
+  person segmentation that blurs or replaces the background behind your face and
+  body. Segmentation uses a bundled MediaPipe selfie model (no runtime download),
+  with grabCut as a fallback.
 - **Adaptive capture.** Hidden or minimized windows throttle to 5 FPS, camera
   disconnects are retried automatically, and hover stats show FPS, dropped
   frames and reconnects.
@@ -66,7 +67,7 @@ The video window has no chrome or controls. Right-click it (or use
   and works with a `Super+B` binding.
 - **Device discovery.** `hyprcam --list-devices` uses `v4l2-ctl` when available,
   with an OpenCV `/dev/video*` probe fallback.
-- **Small, testable core.** 31 tests cover config, CLI, device discovery,
+- **Small, testable core.** 34 tests cover config, CLI, device discovery,
   image effects and background modes; CI runs lint, format, type checks and
   tests on Python 3.11–3.13.
 
@@ -75,10 +76,16 @@ The video window has no chrome or controls. Right-click it (or use
 - Linux with a V4L2 webcam exposed as `/dev/video*`.
 - Python 3.11 or newer.
 - Qt 6 via PySide6 and OpenCV (installed by pip, or from Arch system packages).
+- MediaPipe for person segmentation (installed by pip; optional for AUR builds,
+  where blur falls back to grabCut if it is missing).
 - Hyprland for the suggested keybinding and window rules. The Qt window itself
   also runs on other Wayland/X11 desktops, but the rules and `hyprctl` calls are
   Hyprland-specific.
 - Optional: `v4l-utils` for detailed device and format reporting.
+
+The bundled `selfie_segmenter.tflite` model comes from Google MediaPipe and is
+licensed under Apache-2.0; see
+[`src/hyprcam/models/LICENSE`](src/hyprcam/models/LICENSE).
 
 ## Installation
 
@@ -98,10 +105,12 @@ cd hyprcam/packaging/aur
 makepkg -si
 ```
 
-The package builds from the `v0.3.0` source tarball with
+The package builds from the `v0.4.0` source tarball with
 `python -m build --wheel --no-isolation` and installs the wheel with
 `python -m installer`, using Arch's system `pyside6`, `python-opencv`,
-`python-numpy` and `python` packages. Once a package is listed on AUR, the usual
+`python-numpy` and `python` packages. Install `mediapipe` separately (for example
+in a virtual environment) for reliable person segmentation; without it, blur
+falls back to grabCut. Once a package is listed on AUR, the usual
 `yay -S hyprcam` (or another AUR helper) will work instead. See
 [`packaging/aur/AUR-README.md`](packaging/aur/AUR-README.md) for the exact
 submission commands.
@@ -115,12 +124,12 @@ python3 -m pip install hyprcam
 hyprcam --list-devices
 ```
 
-PyPI serves the current `0.3.0` release.
+PyPI serves the current `0.4.0` release.
 
 The tagged Git source can also be installed directly:
 
 ```sh
-python3 -m pip install 'git+https://github.com/mhdztr/hyprcam.git@v0.3.0'
+python3 -m pip install 'git+https://github.com/mhdztr/hyprcam.git@v0.4.0'
 ```
 
 A virtual environment is recommended (`python3 -m venv .venv && . .venv/bin/activate`).
@@ -215,6 +224,7 @@ hyprcam --pixel-format YUYV --no-mirror              # FOURCC and mirroring
 hyprcam --brightness 20 --contrast 120 --sharpness 50 # one-off image effects
 hyprcam --background-mode chroma --key-color '#00FF00' --background-color '#112233'
 hyprcam --background-mode blur --blur-strength 16   # blur behind the subject
+hyprcam --background-mode blur --background-image ~/bg.jpg  # replace the background
 hyprcam --float                                      # floating variant for this launch
 hyprcam --no-float                                   # force tiled variant
 hyprcam --config /path/to/config.toml                # alternative config file
@@ -268,12 +278,12 @@ edge_softness = 4
 | `contrast` | `100` | Contrast percent, 0–200 (100 neutral). |
 | `saturation` | `100` | Saturation percent, 0–200 (100 neutral). |
 | `sharpness` | `0` | Unsharp-mask strength, 0–200 (0 off). |
-| `background_mode` | `off` | `off`, `chroma` (key color replacement), or `blur`. |
+| `background_mode` | `off` | `off`, `chroma` (key color replacement), or `blur` (person segmentation). |
 | `key_color` | `#00FF00` | Color removed in `chroma` mode. |
 | `key_tolerance` | `40` | Chroma color distance, 0–100 percent. |
 | `background_color` | `#000000` | Solid replacement when no image is set. |
-| `background_image` | `""` | Optional path to an image used as the replacement. |
-| `blur_strength` | `12` | Gaussian blur strength, 0–30, in `blur` mode. |
+| `background_image` | `""` | Image used as the replacement; in `blur` mode it sits behind the person. |
+| `blur_strength` | `12` | Gaussian blur strength, 0–30, when no image is set in `blur` mode. |
 | `edge_softness` | `4` | Feathering of the foreground mask, 0–20. |
 
 Precedence: **built-in defaults → config file → command-line flags**. Invalid or
@@ -291,10 +301,14 @@ throttles to 5 FPS and frames are discarded instead of rendered.
 For `chroma` mode, put a flat-colored wall or green screen behind you, set
 `key_color` to that color, and raise `key_tolerance` until the background is
 removed cleanly. Set `background_image` to use a photo instead of
-`background_color`. For `blur` mode, hyprcam uses OpenCV grabCut on a downscaled
-frame to estimate a centered subject and blurs everything else; it works best
-with a plain backdrop and a subject near the middle of the frame. Both modes
-run live without restarting capture.
+`background_color`.
+
+For `blur` mode, hyprcam uses MediaPipe's bundled selfie segmenter to find your
+face and body, then blurs everything else. If you set `background_image`, the
+image replaces the segmented background instead of blurring it — no green
+screen needed. MediaPipe is installed by pip; if it is unavailable, hyprcam
+falls back to grabCut on a downscaled frame, which works best with a plain
+backdrop and a centered subject. Both modes run live without restarting capture.
 
 When float is toggled in the dialog, hyprcam updates the title and asks Hyprland
 to change the window state via `hyprctl dispatch`. If your Hyprland version
@@ -340,9 +354,10 @@ dialog, run `hyprcam --settings` first and repeat the capture.
 - **Poor frame rate**: switch `pixel_format` to `MJPG`, or lower width, height
   or FPS. Background `blur` also costs CPU; use `chroma` with a plain backdrop
   or turn the mode off.
-- **Messy background cutout**: use an evenly lit, plain backdrop; tighten
-  `key_color`/`key_tolerance` in `chroma` mode, or keep the subject centered in
-  `blur` mode.
+- **Messy background cutout**: use even lighting. Tighten `key_color`/
+  `key_tolerance` in `chroma` mode. In `blur` mode, install `mediapipe` for a
+  proper face-and-body mask; the grabCut fallback needs a plain backdrop and a
+  centered subject.
 - **Window not frameless**: make sure the Lua window rules above are loaded and
   `hyprctl reload` succeeded; verify with `hyprctl clients` and
   `hyprctl configerrors`.
@@ -372,13 +387,14 @@ filters are applied in memory; nothing is written to disk.
 
 **How do I change my background?** Right-click the window, choose `chroma` or
 `blur` under Background, and adjust the controls. `chroma` replaces a flat-color
-backdrop with a solid color or image; `blur` softens everything behind a
-centered subject using OpenCV grabCut. Both apply live.
+backdrop with a solid color or image. `blur` uses person segmentation to soften
+everything behind your face and body, or to put a selected image behind you.
+Both apply live.
 
 **Can I open two cameras at once?** Not yet. One device per process; per-device
 profiles are on the feature ideas list.
 
-**Is it on AUR or PyPI?** PyPI serves version 0.3.0; use
+**Is it on AUR or PyPI?** PyPI serves version 0.4.0; use
 `python3 -m pip install hyprcam`. AUR packaging is included but has not been
 submitted yet. See below.
 
@@ -407,7 +423,7 @@ PyPI publishing is opt-in so the workflow never fails before it is configured:
    `pypi` environment is created on first use. PyPI filenames are immutable;
    bump the version for each new release.
 
-The current published release is v0.3.0. This checkout matches the published
+The current published release is v0.4.0. This checkout matches the published
 version; any new features require a version bump before tagging.
 
 The workflow uses `pypa/gh-action-pypi-publish@release/v1` with OIDC

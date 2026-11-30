@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import cv2
 import numpy as np
 
 from hyprcam.background import BackgroundProcessor, parse_color
 from hyprcam.config import Config
+
+PORTRAIT = Path(__file__).parent / "fixtures" / "portrait.jpg"
 
 
 def test_parse_color_returns_bgr_bytes() -> None:
@@ -57,3 +61,40 @@ def test_blur_mode_keeps_frame_shape_and_type() -> None:
     result = BackgroundProcessor(config).apply(frame)
     assert result.shape == frame.shape
     assert result.dtype == frame.dtype
+
+
+def test_person_mask_falls_back_without_crashing_on_uniform_frame(monkeypatch) -> None:
+    frame = np.zeros((60, 80, 3), dtype=np.uint8)
+    monkeypatch.setattr("hyprcam.segmentation.PersonSegmenter.mask", lambda self, bgr: None)
+    processor = BackgroundProcessor(Config(background_mode="blur"))
+    mask = processor._person_mask(frame)
+    assert mask.shape == frame.shape[:2]
+    assert (mask == 0).all()
+
+
+def test_person_mask_covers_face_and_body_but_not_corners() -> None:
+    frame = cv2.imread(str(PORTRAIT))
+    assert frame is not None
+    processor = BackgroundProcessor(Config(background_mode="blur"))
+    mask = processor._person_mask(frame)
+    height, width = mask.shape
+    assert mask[height // 3, width // 2] > 0.9  # face
+    assert mask[height // 2, width // 2] > 0.9  # torso
+    assert mask[10, 10] < 0.1  # background corner
+
+
+def test_blur_mode_replaces_segmented_background_with_image(tmp_path) -> None:
+    frame = cv2.imread(str(PORTRAIT))
+    assert frame is not None
+    image_path = tmp_path / "background.png"
+    cv2.imwrite(str(image_path), np.full((8, 8, 3), (20, 40, 60), dtype=np.uint8))
+    config = Config(
+        background_mode="blur",
+        background_image=str(image_path),
+        edge_softness=0,
+    )
+    result = BackgroundProcessor(config).apply(frame)
+    height, width = frame.shape[:2]
+    assert (result[10, 10] == (20, 40, 60)).all()  # image replaces background
+    original = frame[height // 2, width // 2].astype(int)
+    assert np.abs(result[height // 2, width // 2].astype(int) - original).max() <= 2

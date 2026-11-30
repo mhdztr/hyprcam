@@ -1,6 +1,6 @@
 pkgbase = hyprcam
 	pkgdesc = Frameless, tiled webcam window for Hyprland with live settings and OBS-friendly screen capture
-	pkgver = 0.3.0
+	pkgver = 0.4.0
 	pkgrel = 1
 	url = https://github.com/mhdztr/hyprcam
 	arch = any
@@ -12,9 +12,10 @@ pkgbase = hyprcam
 	depends = pyside6
 	depends = python-opencv
 	depends = python-numpy
+	optdepends = mediapipe: reliable person segmentation for blur mode
 	optdepends = v4l-utils: detailed camera and FOURCC format discovery
 	optdepends = hyprland: keybinding and window-rule integration
-	source = https://github.com/mhdztr/hyprcam/archive/refs/tags/v0.3.0.tar.gz
-	sha256sums = bf7e426ac061b161d4f13bc542f94f282b925520f44b7364bb578b6d184260d9
+	source = https://github.com/mhdztr/hyprcam/archive/refs/tags/v0.4.0.tar.gz
+	sha256sums = 0000000000000000000000000000000000000000000000000000000000000000
 
 pkgname = hyprcam

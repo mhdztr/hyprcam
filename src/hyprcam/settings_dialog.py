@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QHideEvent
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFormLayout,
     QLabel,
+    QSlider,
     QSpinBox,
     QVBoxLayout,
 )
@@ -76,6 +77,13 @@ class SettingsDialog(QDialog):
         form.addRow("Pixel format", self.pixel_format)
         form.addRow("", self.mirror)
         form.addRow("", self.floating)
+        form.addRow(QLabel("Image effects", self))
+        self.brightness_slider = self._add_effect_row(
+            form, "Brightness", -100, 100, config.brightness
+        )
+        self.contrast_slider = self._add_effect_row(form, "Contrast", 0, 200, config.contrast)
+        self.saturation_slider = self._add_effect_row(form, "Saturation", 0, 200, config.saturation)
+        self.sharpness_slider = self._add_effect_row(form, "Sharpness", 0, 200, config.sharpness)
 
         self.status = QLabel("Changes apply live. Press Apply to save them.", self)
         self.status.setWordWrap(True)
@@ -105,8 +113,23 @@ class SettingsDialog(QDialog):
             self.pixel_format,
             self.mirror,
             self.floating,
+            self.brightness_slider,
+            self.contrast_slider,
+            self.saturation_slider,
+            self.sharpness_slider,
         ):
             self._connect_change_signal(widget)
+
+    def _add_effect_row(
+        self, form: QFormLayout, title: str, low: int, high: int, value: int
+    ) -> QSlider:
+        slider = QSlider(Qt.Orientation.Horizontal, self)
+        slider.setRange(low, high)
+        slider.setValue(value)
+        label = QLabel(f"{title} ({value})", self)
+        slider.valueChanged.connect(lambda current: label.setText(f"{title} ({current})"))
+        form.addRow(label, slider)
+        return slider
 
     def _connect_change_signal(self, widget: Any) -> None:
         for signal_name in ("currentTextChanged", "valueChanged", "toggled", "editTextChanged"):
@@ -130,6 +153,10 @@ class SettingsDialog(QDialog):
             pixel_format=self.pixel_format.currentText().strip().upper(),
             mirror=self.mirror.isChecked(),
             floating=self.floating.isChecked(),
+            brightness=self.brightness_slider.value(),
+            contrast=self.contrast_slider.value(),
+            saturation=self.saturation_slider.value(),
+            sharpness=self.sharpness_slider.value(),
         )
 
     def save(self) -> Path:

@@ -41,6 +41,42 @@ def test_config_file_then_cli_overrides(monkeypatch, tmp_path) -> None:
     assert captured["settings"] is False
 
 
+def test_effect_flags_reach_config(monkeypatch, tmp_path) -> None:
+    path = tmp_path / "config.toml"
+    save_config(Config(), path)
+    captured: dict[str, Any] = {}
+
+    def fake_gui(config: Config, config_path: Any, show_settings: bool) -> int:
+        captured["config"] = config
+        return 0
+
+    monkeypatch.setattr("hyprcam.__main__.run_gui", fake_gui)
+    assert (
+        main(
+            [
+                "--config",
+                str(path),
+                "--brightness",
+                "-20",
+                "--contrast",
+                "150",
+                "--saturation",
+                "80",
+                "--sharpness",
+                "60",
+            ]
+        )
+        == 0
+    )
+    config = captured["config"]
+    assert (config.brightness, config.contrast, config.saturation, config.sharpness) == (
+        -20,
+        150,
+        80,
+        60,
+    )
+
+
 def test_bool_flags_default_to_none() -> None:
     args = build_parser().parse_args([])
     assert args.mirror is None

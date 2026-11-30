@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Development toward 0.3.0. Not yet tagged or published.
+
+### Added
+
+- Brightness, contrast, saturation and sharpness effects, configurable through
+  `config.toml`, `--settings` sliders and CLI flags. Effects default to neutral
+  and apply live without restarting capture.
+- Adaptive capture throttling to 5 FPS when the window is hidden or minimized.
+- Automatic camera reconnection with status messages, plus a hover tooltip
+  showing FPS, dropped frames and reconnect count.
+
+### Changed
+
+- Faster frame conversion: Qt-native BGR/BGRA QImage wrapping replaces the
+  extra OpenCV color conversion and copy.
+
+### Fixed
+
+- Stale error text is cleared when a new frame arrives after recovery.
+
 ## [0.2.1] - 2026-11-23
 
 Publishing and packaging release. Entries below are derived from the commits in

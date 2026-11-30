@@ -23,6 +23,17 @@ DEFAULTS: dict[str, Any] = {
     "pixel_format": "MJPG",
     "mirror": True,
     "float": False,
+    "brightness": 0,
+    "contrast": 100,
+    "saturation": 100,
+    "sharpness": 0,
+}
+
+_EFFECT_BOUNDS: dict[str, tuple[int, int]] = {
+    "brightness": (-100, 100),
+    "contrast": (0, 200),
+    "saturation": (0, 200),
+    "sharpness": (0, 200),
 }
 
 
@@ -43,6 +54,14 @@ def _as_positive_int(value: Any, fallback: int) -> int:
     except (TypeError, ValueError):
         return fallback
     return number if 0 < number <= 100_000 else fallback
+
+
+def _as_bounded_int(value: Any, fallback: int, low: int, high: int) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return fallback
+    return number if low <= number <= high else fallback
 
 
 def _as_bool(value: Any, fallback: bool) -> bool:
@@ -77,6 +96,18 @@ def from_dict(values: Mapping[str, Any]) -> Config:
         pixel_format=_as_fourcc(merged["pixel_format"], DEFAULTS["pixel_format"]),
         mirror=_as_bool(merged["mirror"], DEFAULTS["mirror"]),
         floating=_as_bool(merged["float"], DEFAULTS["float"]),
+        brightness=_as_bounded_int(
+            merged["brightness"], DEFAULTS["brightness"], *_EFFECT_BOUNDS["brightness"]
+        ),
+        contrast=_as_bounded_int(
+            merged["contrast"], DEFAULTS["contrast"], *_EFFECT_BOUNDS["contrast"]
+        ),
+        saturation=_as_bounded_int(
+            merged["saturation"], DEFAULTS["saturation"], *_EFFECT_BOUNDS["saturation"]
+        ),
+        sharpness=_as_bounded_int(
+            merged["sharpness"], DEFAULTS["sharpness"], *_EFFECT_BOUNDS["sharpness"]
+        ),
     )
 
 
@@ -95,6 +126,10 @@ class Config:
     pixel_format: str = DEFAULTS["pixel_format"]
     mirror: bool = DEFAULTS["mirror"]
     floating: bool = DEFAULTS["float"]
+    brightness: int = DEFAULTS["brightness"]
+    contrast: int = DEFAULTS["contrast"]
+    saturation: int = DEFAULTS["saturation"]
+    sharpness: int = DEFAULTS["sharpness"]
 
     @property
     def as_dict(self) -> dict[str, Any]:
@@ -107,6 +142,10 @@ class Config:
             "pixel_format": self.pixel_format,
             "mirror": self.mirror,
             "float": self.floating,
+            "brightness": self.brightness,
+            "contrast": self.contrast,
+            "saturation": self.saturation,
+            "sharpness": self.sharpness,
         }
 
     def with_overrides(self, overrides: Mapping[str, Any]) -> Config:

@@ -9,8 +9,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QCloseEvent, QContextMenuEvent, QPixmap
+from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtGui import QCloseEvent, QContextMenuEvent, QHideEvent, QPixmap, QShowEvent
 from PySide6.QtWidgets import QApplication, QLabel
 
 from .camera import CameraThread
@@ -46,6 +46,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--float", dest="float", action="store_true", default=None, help="use a floating window"
     )
     parser.add_argument("--no-float", dest="float", action="store_false", help="use a tiled window")
+    parser.add_argument("--brightness", type=int, help="brightness offset (-100 to 100)")
+    parser.add_argument("--contrast", type=int, help="contrast percent (0 to 200, 100 neutral)")
+    parser.add_argument("--saturation", type=int, help="saturation percent (0 to 200, 100 neutral)")
+    parser.add_argument("--sharpness", type=int, help="sharpness percent (0 to 200, 0 off)")
     parser.add_argument("--config", type=Path, help="path to an alternative config.toml")
     return parser
 
@@ -90,6 +94,8 @@ class CameraWindow(QLabel):
         self.config = config
         self.config_path = config_path
         self.settings_dialog: SettingsDialog | None = None
+        self.stats_text = "Starting camera..."
+        self.status_message = ""
 
         self.setWindowTitle(self.title_for(config))
         self.setWindowFlags(self.windowFlags() | Qt.WindowType.FramelessWindowHint)
@@ -97,6 +103,7 @@ class CameraWindow(QLabel):
         self.setStyleSheet("background-color: black; color: white;")
         self.setMinimumSize(160, 120)
         self.resize(config.width, config.height)
+        self.setToolTip(self.stats_text)
 
         self.camera = self._new_camera(config)
         self.camera.start()
@@ -110,10 +117,15 @@ class CameraWindow(QLabel):
         thread = CameraThread(config, self)
         thread.frame_ready.connect(self.show_frame)
         thread.error.connect(self.show_error)
+        thread.status.connect(self.show_status)
+        thread.stats.connect(self.show_stats)
+        thread.set_active(self.isVisible() and not self.isMinimized())
         return thread
 
     def show_frame(self, image: Any) -> None:
         """Scale a frame to the window while preserving its aspect ratio."""
+        if self.text():
+            self.setText("")
         scaled = image.scaled(
             self.size(),
             Qt.AspectRatioMode.KeepAspectRatio,
@@ -123,12 +135,42 @@ class CameraWindow(QLabel):
 
     def show_error(self, message: str) -> None:
         """Show a concise error message inside the frameless window."""
+        self.status_message = message
+        self._refresh_tooltip()
         self.setText(f"hyprcam: {message}")
+
+    def show_status(self, message: str) -> None:
+        """Record a transient capture status message."""
+        self.status_message = message
+        self._refresh_tooltip()
+
+    def show_stats(self, fps: float, dropped: int, reconnects: int) -> None:
+        """Update the hover tooltip with capture health information."""
+        self.stats_text = f"{fps:.1f} FPS · {dropped} dropped · {reconnects} reconnect(s)"
+        self._refresh_tooltip()
+
+    def _refresh_tooltip(self) -> None:
+        parts = [part for part in (self.status_message, self.stats_text) if part]
+        self.setToolTip(" · ".join(parts))
+
+    def showEvent(self, event: QShowEvent) -> None:
+        self.camera.set_active(not self.isMinimized())
+        super().showEvent(event)
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self.camera.set_active(False)
+        super().hideEvent(event)
+
+    def changeEvent(self, event: QEvent) -> None:
+        if event.type() == QEvent.Type.WindowStateChange:
+            self.camera.set_active(self.isVisible() and not self.isMinimized())
+        super().changeEvent(event)
 
     def apply_config(self, config: Config) -> None:
         """Apply live settings changes from the dialog."""
         previous = self.config
         self.config = config
+        self.camera.update_config(config)
         if previous.floating != config.floating:
             self.setWindowTitle(self.title_for(config))
             QTimer.singleShot(

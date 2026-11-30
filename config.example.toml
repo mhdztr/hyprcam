@@ -8,3 +8,9 @@ fps = 30                      # requested capture frame rate
 pixel_format = "MJPG"         # FOURCC code: MJPG, YUYV, YUY2, NV12, ...
 mirror = true                 # mirror the image horizontally
 float = false                 # false: tiled "hyprcam" window; true: "hyprcam-float"
+
+# Image effects (100 = neutral; brightness is an additive offset in -100..100)
+brightness = 0                # -100..100
+contrast = 100                # 0..200
+saturation = 100              # 0..200
+sharpness = 0                 # 0..200; 0 disables the filter

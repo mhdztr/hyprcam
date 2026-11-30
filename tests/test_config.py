@@ -20,6 +20,12 @@ def test_defaults() -> None:
     assert config.pixel_format == "MJPG"
     assert config.mirror is True
     assert config.floating is False
+    assert (config.brightness, config.contrast, config.saturation, config.sharpness) == (
+        0,
+        100,
+        100,
+        0,
+    )
     assert config.as_dict["float"] is False
 
 
@@ -54,6 +60,10 @@ def test_invalid_values_are_normalised() -> None:
             "pixel_format": "mjpg",
             "float": "yes",
             "mirror": "off",
+            "brightness": 500,
+            "contrast": -10,
+            "saturation": "abc",
+            "sharpness": 201,
         }
     )
     assert config.width == 640
@@ -62,6 +72,22 @@ def test_invalid_values_are_normalised() -> None:
     assert config.pixel_format == "MJPG"
     assert config.floating is True
     assert config.mirror is False
+    assert (config.brightness, config.contrast, config.saturation, config.sharpness) == (
+        0,
+        100,
+        100,
+        0,
+    )
+
+
+def test_effect_overrides_are_validated() -> None:
+    args = Namespace(brightness=25, contrast=999, saturation=80, sharpness=-5)
+    overrides = overrides_from_args(args)
+    config = Config().with_overrides(overrides)
+    assert config.brightness == 25
+    assert config.contrast == 100
+    assert config.saturation == 80
+    assert config.sharpness == 0
 
 
 def test_invalid_toml_falls_back_to_defaults(tmp_path, capsys) -> None:

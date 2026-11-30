@@ -19,9 +19,10 @@ mixer configuration.
 The video window has no chrome or controls. Right-click it (or use
 `hyprcam --settings`) to open the settings dialog.
 
-> **Status:** early-stage (v0.2.1), Linux/V4L2 only. PyPI publishing is live;
-> AUR packaging is prepared but not submitted yet. See
-> [Installation](#installation) and [Publishing](#publishing-maintainers).
+> **Status:** early-stage; this checkout is development code targeting v0.3.0,
+> while PyPI still serves v0.2.1. Linux/V4L2 only. AUR packaging is prepared but
+> not submitted yet. See [Installation](#installation) and
+> [Publishing](#publishing-maintainers).
 
 ## Contents
 
@@ -49,16 +50,23 @@ The video window has no chrome or controls. Right-click it (or use
   client, so it is easy to region-capture from OBS.
 - **Two window titles for rules:** `hyprcam` (tiled) and `hyprcam-float`
   (floating). The settings dialog uses `hyprcam-settings`.
-- **Settings that apply live.** Device, resolution, FPS, pixel format, mirroring
-  and floating state update without restarting; **Apply** saves them to TOML.
+- **Settings that apply live.** Device, resolution, FPS, pixel format, mirroring,
+  image effects and floating state update without restarting; **Apply** saves
+  them to TOML.
+- **Image effects.** Brightness, contrast, saturation and sharpness run as
+  lightweight CPU filters; all four default to neutral/off.
+- **Adaptive capture.** Hidden or minimized windows throttle to 5 FPS, camera
+  disconnects are retried automatically, and hover stats show FPS, dropped
+  frames and reconnects.
 - **CLI overrides** for one-off launches, on top of a validated config file with
   sane defaults.
 - **Single-key toggle.** `hyprcam-toggle` uses a pidfile in `$XDG_RUNTIME_DIR`
   and works with a `Super+B` binding.
 - **Device discovery.** `hyprcam --list-devices` uses `v4l2-ctl` when available,
   with an OpenCV `/dev/video*` probe fallback.
-- **Small, testable core.** 17 tests cover config, CLI and device discovery; CI
-  runs lint, format, type checks and tests on Python 3.11–3.13.
+- **Small, testable core.** 25 tests cover config, CLI, device discovery and
+  image effects; CI runs lint, format, type checks and tests on Python
+  3.11–3.13.
 
 ## Requirements
 
@@ -202,6 +210,7 @@ hyprcam --settings                                   # launch and open settings
 hyprcam --list-devices                               # list cameras and formats
 hyprcam --device /dev/video1 --width 1280 --height 720 --fps 30
 hyprcam --pixel-format YUYV --no-mirror              # FOURCC and mirroring
+hyprcam --brightness 20 --contrast 120 --sharpness 50 # one-off image effects
 hyprcam --float                                      # floating variant for this launch
 hyprcam --no-float                                   # force tiled variant
 hyprcam --config /path/to/config.toml                # alternative config file
@@ -211,7 +220,8 @@ hyprcam-toggle                                       # same action as Super+B
 Right-click the video window to open settings. Changes in the dialog apply
 live; **Apply** writes the current values back to the TOML file. The dialog has
 a normal decorated window (title `hyprcam-settings`) and is placed by the rule
-above.
+above. Hover over the video window to see live FPS, dropped-frame and reconnect
+counts.
 
 ## Configuration
 
@@ -228,6 +238,10 @@ fps = 30
 pixel_format = "MJPG"
 mirror = true
 float = false
+brightness = 0
+contrast = 100
+saturation = 100
+sharpness = 0
 ```
 
 | Key | Default | Meaning |
@@ -239,6 +253,10 @@ float = false
 | `pixel_format` | `MJPG` | Four-character FOURCC code. |
 | `mirror` | `true` | Flip the image horizontally. |
 | `float` | `false` | Tiled `hyprcam` window; `true` selects `hyprcam-float`. |
+| `brightness` | `0` | Additive brightness offset, −100–100. |
+| `contrast` | `100` | Contrast percent, 0–200 (100 neutral). |
+| `saturation` | `100` | Saturation percent, 0–200 (100 neutral). |
+| `sharpness` | `0` | Unsharp-mask strength, 0–200 (0 off). |
 
 Precedence: **built-in defaults → config file → command-line flags**. Invalid or
 missing values fall back to defaults rather than crashing the app.
@@ -246,6 +264,11 @@ missing values fall back to defaults rather than crashing the app.
 `pixel_format` is a four-character FOURCC code. The requested format is tried
 first; MJPG, YUYV and YUY2 are then tried as fallbacks (MJPG usually gives a
 usable frame rate). The settings dialog offers MJPG, YUYV, YUY2, NV12 and H264.
+
+Effect values outside their documented ranges fall back to defaults. The
+filters are skipped entirely when all four are neutral, and effect-only changes
+do not restart the capture. When the window is hidden or minimized, capture
+throttles to 5 FPS and frames are discarded instead of rendered.
 
 When float is toggled in the dialog, hyprcam updates the title and asks Hyprland
 to change the window state via `hyprctl dispatch`. If your Hyprland version
@@ -286,7 +309,8 @@ dialog, run `hyprcam --settings` first and repeat the capture.
 ## Troubleshooting
 
 - **No image / black window**: check `hyprcam --list-devices`; another app may
-  have the camera open. Close it and try again.
+  have the camera open. If a camera drops out, hyprcam retries every few seconds
+  and reports progress in the window; close other apps to free the device.
 - **Poor frame rate**: switch `pixel_format` to `MJPG`, or lower width, height
   or FPS.
 - **Window not frameless**: make sure the Lua window rules above are loaded and
@@ -312,8 +336,9 @@ with OBS Display/Window Capture. It does not use `v4l2loopback` or expose a new
 other Linux desktops, but the toggle keybinding, window rules and float
 dispatcher are Hyprland-specific. There is no xdg-desktop-portal fallback yet.
 
-**Does hyprcam record, stream or apply effects?** No. It only displays live
-frames. Mirroring is the only image transform today.
+**Does hyprcam record or stream?** No. It only displays live frames for OBS to
+capture. Mirroring plus the brightness, contrast, saturation and sharpness
+filters are applied in memory; nothing is written to disk.
 
 **Can I open two cameras at once?** Not yet. One device per process; per-device
 profiles are on the feature ideas list.
@@ -347,7 +372,8 @@ PyPI publishing is opt-in so the workflow never fails before it is configured:
    `pypi` environment is created on first use. PyPI filenames are immutable;
    bump the version for each new release.
 
-The current published release is v0.2.1.
+The current published release is v0.2.1. This checkout bumps the source version
+to 0.3.0 but has not been tagged or published yet.
 
 The workflow uses `pypa/gh-action-pypi-publish@release/v1` with OIDC
 (`id-token: write`); no PyPI token is stored in the repository.

@@ -17,7 +17,7 @@ source=("https://github.com/mhdztr/hyprcam/archive/refs/tags/v${pkgver}.tar.gz")
 # sha256 of the v0.4.0 GitHub source tarball (verified 2026-11-30):
 #   curl -fsSL -o hyprcam-v0.4.0.tar.gz https://github.com/mhdztr/hyprcam/archive/refs/tags/v0.4.0.tar.gz
 #   sha256sum hyprcam-v0.4.0.tar.gz
-sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+sha256sums=('8b7dda3031c41a4e6ed502240c90bb63ca4630105a3494dac1d939a3c6c6c3d7')
 
 build() {
   cd "${srcdir}/hyprcam-${pkgver}"

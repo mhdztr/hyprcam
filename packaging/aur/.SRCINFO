@@ -16,6 +16,6 @@ pkgbase = hyprcam
 	optdepends = v4l-utils: detailed camera and FOURCC format discovery
 	optdepends = hyprland: keybinding and window-rule integration
 	source = https://github.com/mhdztr/hyprcam/archive/refs/tags/v0.4.0.tar.gz
-	sha256sums = 0000000000000000000000000000000000000000000000000000000000000000
+	sha256sums = 8b7dda3031c41a4e6ed502240c90bb63ca4630105a3494dac1d939a3c6c6c3d7
 
 pkgname = hyprcam

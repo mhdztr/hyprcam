@@ -67,7 +67,7 @@ The video window has no chrome or controls. Right-click it (or use
   and works with a `Super+B` binding.
 - **Device discovery.** `hyprcam --list-devices` uses `v4l2-ctl` when available,
   with an OpenCV `/dev/video*` probe fallback.
-- **Small, testable core.** 34 tests cover config, CLI, device discovery,
+- **Small, testable core.** 35 tests cover config, CLI, device discovery,
   image effects and background modes; CI runs lint, format, type checks and
   tests on Python 3.11–3.13.
 

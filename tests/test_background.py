@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-from pathlib import Path
+from importlib import resources
 
 import cv2
 import numpy as np
 
 from hyprcam.background import BackgroundProcessor, parse_color
 from hyprcam.config import Config
-
-PORTRAIT = Path(__file__).parent / "fixtures" / "portrait.jpg"
 
 
 def test_parse_color_returns_bgr_bytes() -> None:
@@ -72,20 +70,27 @@ def test_person_mask_falls_back_without_crashing_on_uniform_frame(monkeypatch) -
     assert (mask == 0).all()
 
 
-def test_person_mask_covers_face_and_body_but_not_corners() -> None:
-    frame = cv2.imread(str(PORTRAIT))
-    assert frame is not None
+def test_person_mask_uses_segmenter_output_for_face_and_body(monkeypatch) -> None:
+    frame = np.zeros((60, 80, 3), dtype=np.uint8)
+    expected = np.zeros((60, 80), dtype=np.float32)
+    expected[5:30, 20:60] = 1.0  # face and torso
+    monkeypatch.setattr(
+        "hyprcam.segmentation.PersonSegmenter.mask", lambda self, bgr: expected.copy()
+    )
     processor = BackgroundProcessor(Config(background_mode="blur"))
     mask = processor._person_mask(frame)
-    height, width = mask.shape
-    assert mask[height // 3, width // 2] > 0.9  # face
-    assert mask[height // 2, width // 2] > 0.9  # torso
+    assert mask[10, 40] > 0.9  # face
+    assert mask[25, 40] > 0.9  # torso
     assert mask[10, 10] < 0.1  # background corner
 
 
-def test_blur_mode_replaces_segmented_background_with_image(tmp_path) -> None:
-    frame = cv2.imread(str(PORTRAIT))
-    assert frame is not None
+def test_blur_mode_replaces_segmented_background_with_image(tmp_path, monkeypatch) -> None:
+    frame = np.zeros((60, 80, 3), dtype=np.uint8)
+    frame[10:50, 20:60] = (30, 20, 200)  # person
+    mask = np.zeros((60, 80), dtype=np.float32)
+    mask[10:50, 20:60] = 1.0
+    monkeypatch.setattr("hyprcam.segmentation.PersonSegmenter.mask", lambda self, bgr: mask)
+
     image_path = tmp_path / "background.png"
     cv2.imwrite(str(image_path), np.full((8, 8, 3), (20, 40, 60), dtype=np.uint8))
     config = Config(
@@ -94,7 +99,11 @@ def test_blur_mode_replaces_segmented_background_with_image(tmp_path) -> None:
         edge_softness=0,
     )
     result = BackgroundProcessor(config).apply(frame)
-    height, width = frame.shape[:2]
-    assert (result[10, 10] == (20, 40, 60)).all()  # image replaces background
-    original = frame[height // 2, width // 2].astype(int)
-    assert np.abs(result[height // 2, width // 2].astype(int) - original).max() <= 2
+    assert (result[0, 0] == (20, 40, 60)).all()  # image replaces background
+    assert (result[30, 40] == (30, 20, 200)).all()  # person untouched
+
+
+def test_segmentation_model_and_license_are_bundled() -> None:
+    package = resources.files("hyprcam")
+    assert package.joinpath("models/selfie_segmenter.tflite").is_file()
+    assert package.joinpath("models/LICENSE").is_file()

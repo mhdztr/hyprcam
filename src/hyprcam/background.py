@@ -77,6 +77,8 @@ class BackgroundProcessor:
             return self._chroma(bgr)
         if mode == "blur":
             return self._blur(bgr)
+        if mode == "replace":
+            return self._replace(bgr)
         return bgr
 
     def _composite(self, foreground: Any, alpha: Any, background: Any) -> Any:
@@ -166,9 +168,8 @@ class BackgroundProcessor:
         return cv2.resize(foreground, (width, height), interpolation=cv2.INTER_LINEAR)
 
     def _blur(self, bgr: Any) -> Any:
-        use_image = bool(self.config.background_image.strip())
         strength = self.config.blur_strength
-        if not use_image and not strength:
+        if not strength:
             return bgr
 
         self._frame_index += 1
@@ -177,8 +178,15 @@ class BackgroundProcessor:
         else:
             foreground = self._mask
         alpha = self._feather(foreground)[:, :, None]
-        if use_image:
-            background = self._background_source(bgr.shape)
+        background = cv2.GaussianBlur(bgr, (0, 0), max(1.0, strength / 2.0))
+        return self._composite(bgr, alpha, background)
+
+    def _replace(self, bgr: Any) -> Any:
+        self._frame_index += 1
+        if self._mask is None or self._frame_index % SEGMENT_EVERY == 1:
+            foreground = self._person_mask(bgr)
         else:
-            background = cv2.GaussianBlur(bgr, (0, 0), max(1.0, strength / 2.0))
+            foreground = self._mask
+        alpha = self._feather(foreground)[:, :, None]
+        background = self._background_source(bgr.shape)
         return self._composite(bgr, alpha, background)

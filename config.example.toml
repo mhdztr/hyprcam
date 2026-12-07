@@ -8,6 +8,9 @@ fps = 30                      # requested capture frame rate
 pixel_format = "MJPG"         # FOURCC code: MJPG, YUYV, YUY2, NV12, ...
 mirror = true                 # mirror the image horizontally
 float = false                 # false: tiled "hyprcam" window; true: "hyprcam-float"
+fill_frame = false            # zoom/crop to fill the window (no black bars)
+pan_x = 0                     # -100..100 horizontal crop position when fill_frame is true
+pan_y = 0                     # -100..100 vertical crop position when fill_frame is true
 
 # Image effects (100 = neutral; brightness is an additive offset in -100..100)
 brightness = 0                # -100..100
@@ -15,11 +18,11 @@ contrast = 100                # 0..200
 saturation = 100              # 0..200
 sharpness = 0                 # 0..200; 0 disables the filter
 
-# Background effects: off | chroma | blur
+# Background effects: off | chroma | blur | replace
 background_mode = "off"
 key_color = "#00FF00"         # color to remove in chroma mode
 key_tolerance = 40            # 0..100 percent
-background_color = "#000000"  # solid replacement when no image is set
-background_image = ""         # in blur mode, replace the segmented background
-blur_strength = 12            # 0..30; used in blur mode without an image
+background_color = "#000000"  # solid replacement for chroma/replace when no image is set
+background_image = ""         # image used by chroma/replace; ignored by blur
+blur_strength = 12            # 0..30; used by blur mode
 edge_softness = 4             # 0..20; feather the mask edge

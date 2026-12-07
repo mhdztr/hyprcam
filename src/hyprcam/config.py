@@ -11,7 +11,7 @@ import os
 import sys
 import tomllib
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +34,9 @@ DEFAULTS: dict[str, Any] = {
     "background_image": "",
     "blur_strength": 12,
     "edge_softness": 4,
+    "fill_frame": False,
+    "pan_x": 0,
+    "pan_y": 0,
 }
 
 _EFFECT_BOUNDS: dict[str, tuple[int, int]] = {
@@ -44,6 +47,8 @@ _EFFECT_BOUNDS: dict[str, tuple[int, int]] = {
     "key_tolerance": (0, 100),
     "blur_strength": (0, 30),
     "edge_softness": (0, 20),
+    "pan_x": (-100, 100),
+    "pan_y": (-100, 100),
 }
 
 
@@ -121,7 +126,7 @@ def _as_fourcc(value: Any, fallback: str) -> str:
 def from_dict(values: Mapping[str, Any]) -> Config:
     """Build a :class:`Config`, normalising and validating every field."""
     merged = {**DEFAULTS, **{key: value for key, value in values.items() if key in DEFAULTS}}
-    return Config(
+    config = Config(
         device=str(merged["device"] or DEFAULTS["device"]),
         width=_as_positive_int(merged["width"], DEFAULTS["width"]),
         height=_as_positive_int(merged["height"], DEFAULTS["height"]),
@@ -142,7 +147,9 @@ def from_dict(values: Mapping[str, Any]) -> Config:
             merged["sharpness"], DEFAULTS["sharpness"], *_EFFECT_BOUNDS["sharpness"]
         ),
         background_mode=_as_choice(
-            merged["background_mode"], ("off", "chroma", "blur"), DEFAULTS["background_mode"]
+            merged["background_mode"],
+            ("off", "chroma", "blur", "replace"),
+            DEFAULTS["background_mode"],
         ),
         key_color=_as_color(merged["key_color"], DEFAULTS["key_color"]),
         key_tolerance=_as_bounded_int(
@@ -156,7 +163,14 @@ def from_dict(values: Mapping[str, Any]) -> Config:
         edge_softness=_as_bounded_int(
             merged["edge_softness"], DEFAULTS["edge_softness"], *_EFFECT_BOUNDS["edge_softness"]
         ),
+        fill_frame=_as_bool(merged["fill_frame"], DEFAULTS["fill_frame"]),
+        pan_x=_as_bounded_int(merged["pan_x"], DEFAULTS["pan_x"], *_EFFECT_BOUNDS["pan_x"]),
+        pan_y=_as_bounded_int(merged["pan_y"], DEFAULTS["pan_y"], *_EFFECT_BOUNDS["pan_y"]),
     )
+    # Compat: 0.4.0 used blur+background_image for segmented replacement.
+    if config.background_mode == "blur" and config.background_image:
+        return replace(config, background_mode="replace")
+    return config
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,6 +199,9 @@ class Config:
     background_image: str = DEFAULTS["background_image"]
     blur_strength: int = DEFAULTS["blur_strength"]
     edge_softness: int = DEFAULTS["edge_softness"]
+    fill_frame: bool = DEFAULTS["fill_frame"]
+    pan_x: int = DEFAULTS["pan_x"]
+    pan_y: int = DEFAULTS["pan_y"]
 
     @property
     def as_dict(self) -> dict[str, Any]:
@@ -208,6 +225,9 @@ class Config:
             "background_image": self.background_image,
             "blur_strength": self.blur_strength,
             "edge_softness": self.edge_softness,
+            "fill_frame": self.fill_frame,
+            "pan_x": self.pan_x,
+            "pan_y": self.pan_y,
         }
 
     def with_overrides(self, overrides: Mapping[str, Any]) -> Config:

@@ -84,8 +84,8 @@ def test_person_mask_uses_segmenter_output_for_face_and_body(monkeypatch) -> Non
     assert mask[10, 10] < 0.1  # background corner
 
 
-def test_blur_mode_replaces_segmented_background_with_image(tmp_path, monkeypatch) -> None:
-    frame = np.zeros((60, 80, 3), dtype=np.uint8)
+def test_blur_mode_ignores_background_image(tmp_path, monkeypatch) -> None:
+    frame = np.full((60, 80, 3), 120, dtype=np.uint8)
     frame[10:50, 20:60] = (30, 20, 200)  # person
     mask = np.zeros((60, 80), dtype=np.float32)
     mask[10:50, 20:60] = 1.0
@@ -95,6 +95,26 @@ def test_blur_mode_replaces_segmented_background_with_image(tmp_path, monkeypatc
     cv2.imwrite(str(image_path), np.full((8, 8, 3), (20, 40, 60), dtype=np.uint8))
     config = Config(
         background_mode="blur",
+        blur_strength=12,
+        background_image=str(image_path),
+        edge_softness=0,
+    )
+    result = BackgroundProcessor(config).apply(frame)
+    assert not (result[0, 0] == (20, 40, 60)).all()  # blur mode does not replace with image
+    assert (result[30, 40] == (30, 20, 200)).all()  # person untouched
+
+
+def test_replace_mode_uses_segmented_background_image(tmp_path, monkeypatch) -> None:
+    frame = np.zeros((60, 80, 3), dtype=np.uint8)
+    frame[10:50, 20:60] = (30, 20, 200)  # person
+    mask = np.zeros((60, 80), dtype=np.float32)
+    mask[10:50, 20:60] = 1.0
+    monkeypatch.setattr("hyprcam.segmentation.PersonSegmenter.mask", lambda self, bgr: mask)
+
+    image_path = tmp_path / "background.png"
+    cv2.imwrite(str(image_path), np.full((8, 8, 3), (20, 40, 60), dtype=np.uint8))
+    config = Config(
+        background_mode="replace",
         background_image=str(image_path),
         edge_softness=0,
     )

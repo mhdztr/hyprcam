@@ -54,10 +54,10 @@ The video window has no chrome or controls. Right-click it (or use
   them to TOML.
 - **Image effects.** Brightness, contrast, saturation and sharpness run as
   lightweight CPU filters; all four default to neutral/off.
-- **Background modes.** Chroma key replacement with a solid color or image, or
-  person segmentation that blurs or replaces the background behind your face and
-  body. Segmentation uses a bundled MediaPipe selfie model (no runtime download),
-  with grabCut as a fallback.
+- **Background modes.** Chroma key replacement with a solid color or image, blur
+  behind the segmented person, or segmented background replacement with an image
+  or color. Segmentation uses a bundled MediaPipe selfie model (no runtime
+  download), with grabCut as a fallback.
 - **Adaptive capture.** Hidden or minimized windows throttle to 5 FPS, camera
   disconnects are retried automatically, and hover stats show FPS, dropped
   frames and reconnects.
@@ -224,9 +224,10 @@ hyprcam --pixel-format YUYV --no-mirror              # FOURCC and mirroring
 hyprcam --brightness 20 --contrast 120 --sharpness 50 # one-off image effects
 hyprcam --background-mode chroma --key-color '#00FF00' --background-color '#112233'
 hyprcam --background-mode blur --blur-strength 16   # blur behind the subject
-hyprcam --background-mode blur --background-image ~/bg.jpg  # replace the background
+hyprcam --background-mode replace --background-image ~/bg.jpg  # replace the background
 hyprcam --float                                      # floating variant for this launch
 hyprcam --no-float                                   # force tiled variant
+hyprcam --fill-frame --pan-x 0 --pan-y -20           # fill window, crop slightly upward
 hyprcam --config /path/to/config.toml                # alternative config file
 hyprcam-toggle                                       # same action as Super+B
 ```
@@ -274,16 +275,19 @@ edge_softness = 4
 | `pixel_format` | `MJPG` | Four-character FOURCC code. |
 | `mirror` | `true` | Flip the image horizontally. |
 | `float` | `false` | Tiled `hyprcam` window; `true` selects `hyprcam-float`. |
+| `fill_frame` | `false` | Zoom/crop to fill the window with no black bars. |
+| `pan_x` | `0` | Horizontal crop position when `fill_frame` is on, −100..100. |
+| `pan_y` | `0` | Vertical crop position when `fill_frame` is on, −100..100. |
 | `brightness` | `0` | Additive brightness offset, −100–100. |
 | `contrast` | `100` | Contrast percent, 0–200 (100 neutral). |
 | `saturation` | `100` | Saturation percent, 0–200 (100 neutral). |
 | `sharpness` | `0` | Unsharp-mask strength, 0–200 (0 off). |
-| `background_mode` | `off` | `off`, `chroma` (key color replacement), or `blur` (person segmentation). |
+| `background_mode` | `off` | `off`, `chroma` (key color), `blur` (segmented blur), or `replace` (segmented image/color). |
 | `key_color` | `#00FF00` | Color removed in `chroma` mode. |
 | `key_tolerance` | `40` | Chroma color distance, 0–100 percent. |
 | `background_color` | `#000000` | Solid replacement when no image is set. |
-| `background_image` | `""` | Image used as the replacement; in `blur` mode it sits behind the person. |
-| `blur_strength` | `12` | Gaussian blur strength, 0–30, when no image is set in `blur` mode. |
+| `background_image` | `""` | Replacement image for `chroma`/`replace` modes; ignored by `blur`. |
+| `blur_strength` | `12` | Gaussian blur strength, 0–30, used by `blur` mode. |
 | `edge_softness` | `4` | Feathering of the foreground mask, 0–20. |
 
 Precedence: **built-in defaults → config file → command-line flags**. Invalid or
@@ -304,11 +308,11 @@ removed cleanly. Set `background_image` to use a photo instead of
 `background_color`.
 
 For `blur` mode, hyprcam uses MediaPipe's bundled selfie segmenter to find your
-face and body, then blurs everything else. If you set `background_image`, the
-image replaces the segmented background instead of blurring it — no green
-screen needed. MediaPipe is installed by pip; if it is unavailable, hyprcam
-falls back to grabCut on a downscaled frame, which works best with a plain
-backdrop and a centered subject. Both modes run live without restarting capture.
+face and body, then blurs everything else behind you. It does not add an image;
+use `replace` mode if you want a photo or solid color behind the segmented
+person. MediaPipe is installed by pip; if it is unavailable, hyprcam falls back
+to grabCut on a downscaled frame, which works best with a plain backdrop and a
+centered subject. All background modes run live without restarting capture.
 
 When float is toggled in the dialog, hyprcam updates the title and asks Hyprland
 to change the window state via `hyprctl dispatch`. If your Hyprland version
@@ -385,11 +389,11 @@ dispatcher are Hyprland-specific. There is no xdg-desktop-portal fallback yet.
 capture. Mirroring plus the brightness, contrast, saturation and sharpness
 filters are applied in memory; nothing is written to disk.
 
-**How do I change my background?** Right-click the window, choose `chroma` or
-`blur` under Background, and adjust the controls. `chroma` replaces a flat-color
-backdrop with a solid color or image. `blur` uses person segmentation to soften
-everything behind your face and body, or to put a selected image behind you.
-Both apply live.
+**How do I change my background?** Right-click the window and choose a
+Background mode. `chroma` replaces a flat-color backdrop with a solid color or
+image. `blur` softens everything behind your face and body. `replace` uses the
+same person segmentation to put a selected image or solid color behind you. All
+modes apply live.
 
 **Can I open two cameras at once?** Not yet. One device per process; per-device
 profiles are on the feature ideas list.

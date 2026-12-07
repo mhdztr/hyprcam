@@ -89,9 +89,18 @@ class SettingsDialog(QDialog):
         self.saturation_slider = self._add_effect_row(form, "Saturation", 0, 200, config.saturation)
         self.sharpness_slider = self._add_effect_row(form, "Sharpness", 0, 200, config.sharpness)
 
+        form.addRow(QLabel("Frame", self))
+        self.fill_frame = QCheckBox("Fill window (no black bars)", self)
+        self.fill_frame.setChecked(config.fill_frame)
+        form.addRow("", self.fill_frame)
+        self.pan_x_slider = self._add_effect_row(form, "Pan X", -100, 100, config.pan_x)
+        self.pan_y_slider = self._add_effect_row(form, "Pan Y", -100, 100, config.pan_y)
+        self.fill_frame.toggled.connect(self._sync_fill_controls)
+        self._sync_fill_controls()
+
         form.addRow(QLabel("Background", self))
         self.background_mode = QComboBox(self)
-        self.background_mode.addItems(("off", "chroma", "blur"))
+        self.background_mode.addItems(("off", "chroma", "blur", "replace"))
         self.background_mode.setCurrentText(config.background_mode)
         form.addRow("Mode", self.background_mode)
 
@@ -146,6 +155,9 @@ class SettingsDialog(QDialog):
             self.pixel_format,
             self.mirror,
             self.floating,
+            self.fill_frame,
+            self.pan_x_slider,
+            self.pan_y_slider,
             self.brightness_slider,
             self.contrast_slider,
             self.saturation_slider,
@@ -170,6 +182,11 @@ class SettingsDialog(QDialog):
         slider.valueChanged.connect(lambda current: label.setText(f"{title} ({current})"))
         form.addRow(label, slider)
         return slider
+
+    def _sync_fill_controls(self) -> None:
+        enabled = self.fill_frame.isChecked()
+        self.pan_x_slider.setEnabled(enabled)
+        self.pan_y_slider.setEnabled(enabled)
 
     def _browse_background(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -221,6 +238,9 @@ class SettingsDialog(QDialog):
                 "background_image": self.background_image.text(),
                 "blur_strength": self.blur_strength_slider.value(),
                 "edge_softness": self.edge_softness_slider.value(),
+                "fill_frame": self.fill_frame.isChecked(),
+                "pan_x": self.pan_x_slider.value(),
+                "pan_y": self.pan_y_slider.value(),
             }
         )
 

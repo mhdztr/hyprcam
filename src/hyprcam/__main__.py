@@ -52,8 +52,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sharpness", type=int, help="sharpness percent (0 to 200, 0 off)")
     parser.add_argument(
         "--background-mode",
-        choices=("off", "chroma", "blur"),
-        help="background effect: chroma key replacement or segmentation blur",
+        choices=("off", "chroma", "blur", "replace"),
+        help="background effect: chroma key, blur, or segmentation image/color replacement",
     )
     parser.add_argument("--key-color", help="color to remove in chroma mode, e.g. #00FF00")
     parser.add_argument("--key-tolerance", type=int, help="chroma tolerance percent (0 to 100)")
@@ -61,6 +61,25 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--background-image", help="image file to use as the replacement")
     parser.add_argument("--blur-strength", type=int, help="background blur strength (0 to 30)")
     parser.add_argument("--edge-softness", type=int, help="mask edge softness (0 to 20)")
+    parser.add_argument(
+        "--fill-frame",
+        dest="fill_frame",
+        action="store_true",
+        default=None,
+        help="zoom/crop to fill the window with no black bars",
+    )
+    parser.add_argument(
+        "--no-fill-frame",
+        dest="fill_frame",
+        action="store_false",
+        help="fit the whole frame inside the window",
+    )
+    parser.add_argument(
+        "--pan-x", type=int, help="horizontal crop pan when fill-frame is on (-100 to 100)"
+    )
+    parser.add_argument(
+        "--pan-y", type=int, help="vertical crop pan when fill-frame is on (-100 to 100)"
+    )
     parser.add_argument("--config", type=Path, help="path to an alternative config.toml")
     return parser
 
@@ -133,12 +152,33 @@ class CameraWindow(QLabel):
         thread.set_active(self.isVisible() and not self.isMinimized())
         return thread
 
+    @staticmethod
+    def _crop_offset(scaled: int, target: int, pan: int) -> int:
+        extra = max(0, scaled - target)
+        offset = int(round((max(-100, min(100, pan)) + 100) / 200 * extra))
+        return max(0, min(extra, offset))
+
     def show_frame(self, image: Any) -> None:
-        """Scale a frame to the window while preserving its aspect ratio."""
+        """Scale a frame to fit or fill the window."""
         if self.text():
             self.setText("")
+        target = self.size()
+        if target.width() <= 0 or target.height() <= 0:
+            return
+        if self.config.fill_frame:
+            scaled = image.scaled(
+                target,
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            x = self._crop_offset(scaled.width(), target.width(), self.config.pan_x)
+            y = self._crop_offset(scaled.height(), target.height(), self.config.pan_y)
+            width = min(target.width(), scaled.width())
+            height = min(target.height(), scaled.height())
+            self.setPixmap(QPixmap.fromImage(scaled.copy(x, y, width, height)))
+            return
         scaled = image.scaled(
-            self.size(),
+            target,
             Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.SmoothTransformation,
         )

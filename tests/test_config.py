@@ -134,3 +134,21 @@ def test_overrides_from_args() -> None:
 def test_default_config_path_respects_xdg(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     assert default_config_path() == tmp_path / "hyprcam" / "config.toml"
+
+
+def test_fill_frame_settings_are_normalised() -> None:
+    config = from_dict({"fill_frame": "yes", "pan_x": 999, "pan_y": "-50"})
+    assert config.fill_frame is True
+    assert config.pan_x == 0
+    assert config.pan_y == -50
+
+    config = from_dict({"fill_frame": "nope", "pan_x": "left", "pan_y": 20})
+    assert config.fill_frame is False
+    assert config.pan_x == 0
+    assert config.pan_y == 20
+
+
+def test_legacy_blur_with_image_maps_to_replace() -> None:
+    config = from_dict({"background_mode": "blur", "background_image": "/tmp/bg.png"})
+    assert config.background_mode == "replace"
+    assert config.background_image == "/tmp/bg.png"
